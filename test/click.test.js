@@ -144,6 +144,13 @@ setTimeout(() => {
   const sections = nodes.filter((e) => String(e.className).includes("volna-sec"));
   if (!chips.length) { console.error("FAIL: panel has no chip groups"); process.exit(1); }
   if (!sections.length) { console.error("FAIL: panel has no sections"); process.exit(1); }
+  const texts = nodes.map((e) => String(e.textContent || ""));
+  if (!texts.some((t) => t === "Your genres")) { console.error("FAIL: no Your genres section"); process.exit(1); }
+  if (!texts.some((t) => t.includes("Add genre"))) { console.error("FAIL: no Add genre chip"); process.exit(1); }
+  if (!texts.some((t) => t.includes("Scan my genres") || t.includes("Rescan"))) {
+    console.error("FAIL: no scan action in the Your genres row"); process.exit(1);
+  }
+
   console.log(`PASS: click built the panel — ${panel.children.length} top-level, ${sections.length} sections, ${chips.length} chip groups, ${nodes.length} nodes`);
   process.exit(0);
 }, 300);

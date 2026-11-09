@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.6 — 2026-11-09
+
+### Added
+- **Your genres is always on screen.** The row renders even with nothing scanned: chips for discovered
+  genres, plus a `＋ Add genre` chip that takes a name and stores it.
+- **Manual genres** persist in `volna:myGenres:v1`, survive rescans, and carry a ✕ to remove them.
+- Adding a genre is the same slot as the built-in filter — one active genre, searched with the same
+  `{g}` templates.
+
+### Changed
+- Scan and manual lists merge into one row; duplicates are folded by the same `canonicalGenre` table.
+- Empty scan no longer means an empty row — it means "add one by hand".
+
 ## 1.1.5 — 2026-11-09
 
 ### Fixed

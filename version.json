@@ -1,6 +1,6 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "Genre scan fixes: builds a profile when missing, reports what it found, proper section header."
+  "notes": "Your genres is always visible: scanned chips, manual add/remove, rescan."
 }

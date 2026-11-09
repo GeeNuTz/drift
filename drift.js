@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.5";
+  const VERSION = "1.1.6";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -75,6 +75,7 @@
     installId: "volna:installId:v1",
     stats: "volna:stats:v1",
     genres: "volna:genres:v1",
+    myGenres: "volna:myGenres:v1",
     discovered: "volna:discovered:v1",
     presets: "volna:presets:v1",
     proWas: "volna:proWas:v1",
@@ -218,6 +219,19 @@
     } catch {}
   }
   function saveGenreScan() { lsSet(K.genres, JSON.stringify(genreScan)); }
+  // Genres the user added by hand — kept separately from the scan so a rescan never drops them.
+  let myGenres = [];
+  function loadMyGenres() {
+    try {
+      const r = JSON.parse(lsGet(K.myGenres) || "[]");
+      myGenres = Array.isArray(r) ? r.filter((x) => typeof x === "string" && x.trim()) : [];
+    } catch { myGenres = []; }
+  }
+  function saveMyGenres() { lsSet(K.myGenres, JSON.stringify(myGenres)); }
+  function genreNames() {
+    const mine = myGenres.map((x) => canonicalGenre(x) || x);
+    return [...new Set([...genreScan.list.map((g) => g.name), ...mine])];
+  }
   // Scan = your top artists, weighted by how much they are actually yours.
   async function scanGenres(force) {
     if (!force && genreScan.at && Date.now() - genreScan.at < 24 * 3600000) return genreScan.list;
@@ -3231,32 +3245,59 @@
       });
       p.appendChild(gi);
 
-      const seen = genreScan.list;
-      p.appendChild(sectionRow("Your genres", seen.length ? "Rescan" : "Scan my genres", async (e) => {
+      const names = genreNames();
+      p.appendChild(sectionRow("Your genres", names.length ? "Rescan" : "Scan my genres", async (e) => {
         e.stopPropagation();
         const btn = e.currentTarget;
         btn.textContent = "Scanning…"; btn.disabled = true;
         const list = await scanGenres(true).catch(() => []);
         Spicetify.showNotification(list.length
           ? `Your genres: ${list.length} found`
-          : "Spotify returned no genre tags for your top artists", !list.length);
+          : "Spotify returned no genre tags for your top artists — add one by hand", !list.length);
         closePanel(); openSettings();
       }));
-      if (seen.length) {
-        const mine = document.createElement("div"); mine.className = "volna-chips";
-        seen.forEach(({ name }) => {
-          const val = genreKey(name) || name.toLowerCase();
-          mine.appendChild(chip(name, settings.genre === val, () => {
-            settings.genre = settings.genre === val ? "" : val;
-            gi.value = GENRES.some((g) => g[0] === settings.genre) ? "" : settings.genre;
-            selectInGroup(genreGroup, settings.genre);
-            applyLive();
-            closePanel(); openSettings();
-          }));
+
+      const mine = document.createElement("div"); mine.className = "volna-chips";
+      names.forEach((name) => {
+        const val = genreKey(name) || name.toLowerCase();
+        const c = chip(name, settings.genre === val, () => {
+          settings.genre = settings.genre === val ? "" : val;
+          gi.value = GENRES.some((g) => g[0] === settings.genre) ? "" : settings.genre;
+          selectInGroup(genreGroup, settings.genre);
+          applyLive();
+          closePanel(); openSettings();
         });
-        p.appendChild(mine);
-      } else if ((P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
-        // First open after a profile exists: fill the row in the background, once.
+        if (myGenres.includes(name)) {
+          const x = document.createElement("span"); x.className = "volna-chip-x"; x.textContent = "✕"; x.title = "Remove";
+          x.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            myGenres = myGenres.filter((g) => g !== name);
+            saveMyGenres(); closePanel(); openSettings();
+          });
+          c.appendChild(x);
+        }
+        mine.appendChild(c);
+      });
+      const add = chip("＋ Add genre", false, () => {
+        if (mine.querySelector(".volna-input")) return;
+        const inp = document.createElement("input");
+        inp.className = "volna-input"; inp.placeholder = "Genre name (Enter to save)";
+        inp.addEventListener("keydown", (ev) => {
+          ev.stopPropagation();
+          if (ev.key === "Escape") inp.remove();
+          if (ev.key !== "Enter" || !inp.value.trim()) return;
+          const v = inp.value.trim();
+          myGenres = [...new Set([...myGenres, v])];
+          saveMyGenres(); closePanel(); openSettings();
+        });
+        mine.after(inp); inp.focus(); inp.select();
+      });
+      add.classList.add("volna-chip-add");
+      mine.appendChild(add);
+      p.appendChild(mine);
+
+      if (!names.length && (P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
+        // First open after a profile exists: fill the scanned half in the background, once.
         scanGenres().then(() => { if (genreScan.list.length && panelEl) { closePanel(); openSettings(); } }).catch(() => {});
       }
     }
@@ -3484,7 +3525,7 @@
   onProChanged();
   loadWaveLikes();
   loadQuickSkips();
-  loadBannedTracks(); loadDislikes(); loadStats(); loadPresets(); loadGenreScan();
+  loadBannedTracks(); loadDislikes(); loadStats(); loadPresets(); loadGenreScan(); loadMyGenres();
   loadAffinity();
   loadTrackHist(); loadArtistHist();
   loadArtistDisk(); loadLyricsDisk(); loadSkipHist();
