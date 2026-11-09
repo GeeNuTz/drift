@@ -69,6 +69,34 @@ const img = read("README.md").match(/!\[[^\]]*\]\(([^)]+)\)/)?.[1];
 if (img && !existsSync(join(root, img))) fail(`README image missing on disk: ${img}`);
 if (img && existsSync(join(root, img))) notes.push(`screenshot: ${img} present`);
 
+// 7. publish state: don't upload the same thing twice, and don't push a stale local branch
+function git(args) {
+  try {
+    return execSync("git " + args, { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "";
+  }
+}
+const head = git("rev-parse --short HEAD");
+const dirty = git("status --porcelain").split("\n").filter(Boolean).length;
+const upstream = git("rev-parse --short origin/main");
+const ahead = git("rev-list --count origin/main..HEAD");
+const behind = git("rev-list --count HEAD..origin/main");
+
+if (head) notes.push("commit: " + head);
+if (dirty) notes.push(`working tree: ${dirty} uncommitted file(s) — publish would include them`);
+if (!upstream) {
+  notes.push("publish state: no origin/main ref, cannot compare");
+} else if (behind && Number(behind) > 0) {
+  fail(`local is ${behind} commit(s) behind origin/main — pull before publishing, or you would overwrite newer work`);
+} else if (Number(ahead) > 0) {
+  notes.push(`publish state: ${ahead} local commit(s) not on origin — ready to publish`);
+} else if (dirty) {
+  notes.push("publish state: origin already has this commit; only uncommitted changes remain");
+} else {
+  notes.push("publish state: origin is identical to local — nothing new to upload");
+}
+
 console.log("verify — publish gate\n");
 for (const n of notes) console.log("  ok   " + n);
 if (fails.length) {
