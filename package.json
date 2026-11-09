@@ -7,7 +7,9 @@
   "main": "drift.js",
   "scripts": {
     "check": "node --check drift.js",
-    "test": "node --check drift.js && node test/gate.test.js && node test/markup.test.js && node test/genres.test.js && node test/scan.test.js && node test/smoke.test.js && node test/click.test.js && node test/source.test.js"
+    "test": "node --check drift.js && node test/gate.test.js && node test/markup.test.js && node test/genres.test.js && node test/scan.test.js && node test/smoke.test.js && node test/click.test.js && node test/source.test.js",
+    "verify": "node scripts/verify.mjs",
+    "prepublish": "npm run verify"
   },
   "engines": {
     "node": ">=18"

@@ -22,7 +22,8 @@ engine did; the journal at the bottom of that report is usually enough to see wh
 
 ## Before opening a PR
 
-- `npm test` passes.
+- `npm run verify` passes — it runs the tests and the publish gate (version consistency, secret scan,
+  single-file check, README sections, screenshot presence). Nothing is published while it is red.
 - No new network destinations: the extension may only talk to Spotify endpoints.
 - No credentials, tokens or personal data in logs or storage.
 - Keep the file self-contained — no imports, no bundler.

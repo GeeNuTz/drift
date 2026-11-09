@@ -122,7 +122,9 @@ The app is a single `drift.js` IIFE — Spicetify loads it as a plain script, no
 real file against a mocked Spicetify/DOM in Node (no Spotify, no browser):
 
 ```bash
-npm test
+npm test          # syntax + seven test suites
+npm run verify    # the publish gate: everything above, plus version consistency,
+                  # secret scan, single-file check and README completeness
 ```
 
 | Suite | Checks |
