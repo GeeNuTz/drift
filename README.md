@@ -143,6 +143,13 @@ live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 `1.1.3` is the English base build: `EDITION = "dev"`, no gate, every source and filter available.
 `version.json` mirrors `VERSION` in `drift.js`.
 
+## Roadmap
+
+- **Multiple genres per wave** — *not started.* Today `settings.genre` is one string: one tag key, one
+  pool family. A wave over jungle + drum & bass + garage needs a multi-select, merged tag queries, and a
+  decision about behaviour: stay mixed, or run one genre then move to the next. It touches the filter
+  model, the pool merge and the tag cache, so it is a design change rather than a UI patch.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.7 — 2026-11-09
+
+### Changed
+- **One genre input instead of two.** The free-text field under GENRE is gone; `Your genres` is the only
+  place to add a genre by hand. The eight presets stay as they are.
+- **Selecting a scanned genre pins it** into `volna:myGenres:v1`, so a later rescan cannot drop it.
+
+### Notes
+- Multiple genres per wave is on the roadmap, not in the build: it needs a multi-select and a merged
+  query model, and a decision on mixed vs sequential playback.
+
 ## 1.1.6 — 2026-11-09
 
 ### Added

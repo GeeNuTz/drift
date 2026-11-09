@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.6";
+  const VERSION = "1.1.7";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -3234,16 +3234,8 @@
         toggleGroup(p, "Mood", [...MOODS, ["instrumental", "Instrumental", "language"]], "mood");
       }
 
-      let gi = null;
-      const genreGroup = toggleGroup(p, "Genre", GENRES, "genre", () => { if (gi) gi.value = ""; });
-      gi = document.createElement("input");
-      gi.className = "volna-input"; gi.placeholder = "Custom genre… (Enter)";
-      gi.value = settings.genre && !GENRES.some((g) => g[0] === settings.genre) ? settings.genre : "";
-      gi.addEventListener("keydown", (e) => {
-        e.stopPropagation();
-        if (e.key === "Enter") { settings.genre = gi.value.trim(); selectInGroup(genreGroup, settings.genre); refreshChipStates(); applyLive(); }
-      });
-      p.appendChild(gi);
+      // Presets only. Custom genres live in "Your genres" below — one input, one list.
+      const genreGroup = toggleGroup(p, "Genre", GENRES, "genre");
 
       const names = genreNames();
       p.appendChild(sectionRow("Your genres", names.length ? "Rescan" : "Scan my genres", async (e) => {
@@ -3262,7 +3254,8 @@
         const val = genreKey(name) || name.toLowerCase();
         const c = chip(name, settings.genre === val, () => {
           settings.genre = settings.genre === val ? "" : val;
-          gi.value = GENRES.some((g) => g[0] === settings.genre) ? "" : settings.genre;
+          // Choosing a scanned genre pins it: it survives the next rescan.
+          if (settings.genre && !myGenres.includes(name)) { myGenres = [...myGenres, name]; saveMyGenres(); }
           selectInGroup(genreGroup, settings.genre);
           applyLive();
           closePanel(); openSettings();
