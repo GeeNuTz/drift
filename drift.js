@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.4";
+  const VERSION = "1.1.5";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -188,21 +188,27 @@
     return hit ? hit[0] : "";
   }
   const artistGenreCache = new Map();
+  let genreSrc = { artists: 0, withGenres: 0, apiErr: 0, gqlErr: 0 };
   async function artistGenres(uri) {
     if (artistGenreCache.has(uri)) return artistGenreCache.get(uri);
-    let out = [];
+    const out = [];
+    // 1) platform artist object — cheapest, but not every client exposes genres here
     try {
       const a = await Spicetify.Platform.ArtistAPI.getArtist(uri);
-      out = (a && a.genres) || [];
-    } catch (e) { logEvent("artist genres: API error", String(e)); }
+      const g = a && (a.genres || (a.profile && a.profile.genres));
+      if (Array.isArray(g)) for (const x of g) out.push(typeof x === "string" ? x : x && x.name);
+    } catch (e) { genreSrc.apiErr++; }
+    // 2) GraphQL artist overview
     if (!out.length) {
       try {
         const d = await gql("queryArtistOverview", { uri, locale: "", includePrerelease: false });
-        out = (d?.artistUnion?.profile?.genres?.items || []).map((x) => x.name).filter(Boolean);
-      } catch (e) { logEvent("artist genres: GraphQL error", String(e)); }
+        for (const x of d?.artistUnion?.profile?.genres?.items || []) out.push(x && x.name);
+      } catch (e) { genreSrc.gqlErr++; }
     }
-    artistGenreCache.set(uri, out);
-    return out;
+    const clean = [...new Set(out.filter(Boolean))];
+    if (clean.length) genreSrc.withGenres++;
+    artistGenreCache.set(uri, clean);
+    return clean;
   }
   let genreScan = { at: 0, list: [] };
   function loadGenreScan() {
@@ -215,8 +221,13 @@
   // Scan = your top artists, weighted by how much they are actually yours.
   async function scanGenres(force) {
     if (!force && genreScan.at && Date.now() - genreScan.at < 24 * 3600000) return genreScan.list;
+    // A fresh install has no profile yet — build one instead of scanning nothing.
+    if (!(P.topArtists || []).length) {
+      try { await buildProfile(false); } catch (e) { logEvent("genres: profile failed", String(e)); }
+    }
     const artists = (P.topArtists || []).slice(0, 40);
-    if (!artists.length) return genreScan.list;
+    if (!artists.length) { logEvent("genres: no artists yet — start a wave first"); return genreScan.list; }
+    genreSrc = { artists: artists.length, withGenres: 0, apiErr: 0, gqlErr: 0 };
     const score = new Map();
     await Promise.all(artists.map(async (a) => {
       const list = await artistGenres(a.uri).catch(() => []);
@@ -228,14 +239,17 @@
     }));
     genreScan = {
       at: Date.now(),
-      list: [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
+      list: [...score.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12)
         .map(([name, weight]) => ({ name, weight: Math.round(weight * 10) / 10 })),
     };
     saveGenreScan();
-    logEvent("Genres scanned", { artists: artists.length, genres: genreScan.list.length });
+    logEvent("Genres scanned", {
+      artists: genreSrc.artists, withGenres: genreSrc.withGenres, genres: genreScan.list.length,
+      apiErr: genreSrc.apiErr, gqlErr: genreSrc.gqlErr,
+    });
+    if (!genreScan.list.length) logEvent("genres: Spotify returned no genre tags for these artists");
     return genreScan.list;
   }
-
   const DEFAULTS = {
     character: "",
     mood: "",        // '' | energetic | happy | calm | sad
@@ -3004,6 +3018,16 @@
     setTimeout(() => document.addEventListener("mousedown", onDocDown, true), 0);
   }
   function section(t) { const s = document.createElement("div"); s.className = "volna-sec"; s.textContent = t; return s; }
+  function sectionRow(title, action, onAction) {
+    const row = document.createElement("div"); row.className = "volna-sec volna-sec-row";
+    const t = document.createElement("span"); t.textContent = title; row.appendChild(t);
+    if (action) {
+      const b = document.createElement("button"); b.className = "volna-link"; b.textContent = action;
+      b.addEventListener("click", onAction);
+      row.appendChild(b);
+    }
+    return row;
+  }
   function chip(label, active, onClick) {
     const c = document.createElement("button");
     c.className = "volna-chip" + (active ? " on" : "");
@@ -3207,21 +3231,20 @@
       });
       p.appendChild(gi);
 
-      if (genreScan.list.length) {
-        const gsec = section("Your genres");
-        const rescan = document.createElement("button");
-        rescan.className = "volna-link"; rescan.textContent = "Rescan";
-        rescan.title = "Scan your top artists again";
-        rescan.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          rescan.textContent = "Scanning…";
-          await scanGenres(true).catch(() => {});
-          closePanel(); openSettings();
-        });
-        gsec.appendChild(rescan);
-        p.appendChild(gsec);
+      const seen = genreScan.list;
+      p.appendChild(sectionRow("Your genres", seen.length ? "Rescan" : "Scan my genres", async (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        btn.textContent = "Scanning…"; btn.disabled = true;
+        const list = await scanGenres(true).catch(() => []);
+        Spicetify.showNotification(list.length
+          ? `Your genres: ${list.length} found`
+          : "Spotify returned no genre tags for your top artists", !list.length);
+        closePanel(); openSettings();
+      }));
+      if (seen.length) {
         const mine = document.createElement("div"); mine.className = "volna-chips";
-        genreScan.list.forEach(({ name }) => {
+        seen.forEach(({ name }) => {
           const val = genreKey(name) || name.toLowerCase();
           mine.appendChild(chip(name, settings.genre === val, () => {
             settings.genre = settings.genre === val ? "" : val;
@@ -3232,23 +3255,9 @@
           }));
         });
         p.appendChild(mine);
-      } else {
-        const gsec = section("Your genres");
-        const rescan = document.createElement("button");
-        rescan.className = "volna-link"; rescan.textContent = "Scan my genres";
-        rescan.title = "Read the genres of the artists you actually play";
-        rescan.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          rescan.textContent = "Scanning…";
-          await scanGenres(true).catch(() => {});
-          closePanel(); openSettings();
-        });
-        gsec.appendChild(rescan);
-        p.appendChild(gsec);
-        // Scan once the profile has artists, at most every 10 minutes — never on every rebuild.
-        if ((P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
-          scanGenres().then(() => { if (genreScan.list.length && panelEl) { closePanel(); openSettings(); } }).catch(() => {});
-        }
+      } else if ((P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
+        // First open after a profile exists: fill the row in the background, once.
+        scanGenres().then(() => { if (genreScan.list.length && panelEl) { closePanel(); openSettings(); } }).catch(() => {});
       }
     }
     refreshChipStates();
@@ -3388,6 +3397,8 @@
       .volna-start{display:inline-flex;align-items:center;justify-content:center;gap:8px;}
       .volna-start svg{display:block;flex:none;}
       .volna-sec{margin:14px 0 6px;font-weight:700;opacity:.7;font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
+      .volna-sec-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+      .volna-sec-row .volna-link{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.95;}
       .volna-chips{display:flex;flex-wrap:wrap;gap:6px;}
       .volna-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;cursor:pointer;font-size:12px;}
       .volna-chip:hover{border-color:#fff;}

@@ -1,6 +1,6 @@
 {
-  "version": "1.1.4",
+  "version": "1.1.5",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "Discovered genres: scan the artists you actually play and pin them in the panel."
+  "notes": "Genre scan fixes: builds a profile when missing, reports what it found, proper section header."
 }

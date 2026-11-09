@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.5 — 2026-11-09
+
+### Fixed
+- **Scan my genres did nothing.** `scanGenres` returned immediately when the profile had no top artists
+  yet, so a fresh install (or a stale profile) produced silence. It now builds the profile first.
+- The scan reports its outcome: a notification with the number of genres found, or a clear message when
+  Spotify returns no genre tags, plus `artists / withGenres / apiErr / gqlErr` in Diagnostics.
+- `Your genres` used to render "YOUR GENRESScan my genres" glued together; it now has a proper section
+  header with the action right-aligned.
+
+### Changed
+- Genre fetch tries the platform artist object first and falls back to the GraphQL overview per artist,
+  counting failures instead of swallowing them.
+
 ## 1.1.4 — 2026-11-09
 
 ### Added
