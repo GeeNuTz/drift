@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.8";
+  const VERSION = "1.1.9";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -1953,6 +1953,10 @@
     await Promise.all(oppositeKeys().map(loadTagPool));
     const seeds = sessionSeeds();
     const pools = await Promise.all(activeTags().map(loadTagPool));
+    if (settings.genre && !pools.some((p) => p.key.startsWith("genre:") && p.tracks.length) && !genreWarned) {
+      genreWarned = true;
+      Spicetify.showNotification(`No tracks found for genre “${settings.genre}” — check the spelling or pick another`, true);
+    }
     const jobs = [];
     seeds.forEach((u, i) => jobs.push(recommendByTrack(u).then((list) =>
       list.forEach((t) => { if (addCand(t, "sim", u, RECENCY[i] || 0.3)) stats.sim++; }))));
@@ -2138,16 +2142,17 @@
       }
     }
     if (settings.language === "instrumental" && !instrumentalOk(c, !!relax.lang)) return false;
-    if (relax.tags !== true) {
-      const genre = hardPools().filter((p) => p.key.startsWith("genre:"));
-      if (genre.length) {
-        if (relax.tags === "any") { if (!genre.some((p) => inPool(p, c))) return false; }
-        else if (!genre.every((p) => genreLevel(p, c) >= 1)) return false;
-      }
-      if (moodIsHard()) {
-        if (!relax.tags && moodLevelAll(c) < 1) return false;
-        if (relax.tags === "any" && moodLevelAll(c) < 1 && !moodArtistAny(c)) return false;
-      }
+    // A chosen genre is never relaxed away. Mood may loosen when the wave starves; the genre may not,
+    // otherwise a "drum & bass" wave quietly starts playing house once the pool thins out.
+    const genrePoolsHard = hardPools().filter((p) => p.key.startsWith("genre:"));
+    if (genrePoolsHard.length) {
+      if (relax.tags === true || relax.tags === "any") {
+        if (!genrePoolsHard.some((p) => inPool(p, c))) return false;
+      } else if (!genrePoolsHard.every((p) => genreLevel(p, c) >= 1)) return false;
+    }
+    if (relax.tags !== true && moodIsHard()) {
+      if (!relax.tags && moodLevelAll(c) < 1) return false;
+      if (relax.tags === "any" && moodLevelAll(c) < 1 && !moodArtistAny(c)) return false;
     }
     if (!relax.liked && isOppositeTrack(c)) return false;
     return true;
@@ -2240,6 +2245,7 @@
     s += Math.random() * 1.2;
     return s;
   }
+  let genreWarned = false;
   const RELAX_TIERS = [
     {}, { artistGap: true }, { cooldown: true }, { cooldown: true, tags: "any" },
     { cooldown: true, tags: "any", character: true }, { cooldown: true, tags: true, character: true },

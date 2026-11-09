@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.9 — 2026-11-09
+
+### Fixed
+- **A drum & bass wave was playing house.** The relax ladder dropped the tag constraint at tier 5, so
+  when the genre pool thinned out the wave fell back to "anything". A chosen genre is now never relaxed
+  away: mood may loosen, the genre may not.
+- If the genre pool comes back empty, Drift says so once — `No tracks found for genre “…” — check the
+  spelling or pick another` — instead of silently playing unrelated tracks.
+
+### Notes
+- Starving a genre means fewer candidates by design. If a wave gets quiet, the message names the cause.
+
 ## 1.1.8 — 2026-11-09
 
 ### Fixed

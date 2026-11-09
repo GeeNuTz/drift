@@ -1,6 +1,6 @@
 {
-  "version": "1.1.8",
+  "version": "1.1.9",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "Genre scan falls back to stats.fm public search; batch limit; error counts in the toast."
+  "notes": "A chosen genre is never relaxed away; empty genre pool warns instead of playing anything."
 }
