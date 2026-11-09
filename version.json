@@ -1,6 +1,6 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "date": "2026-11-09",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "One genre input: presets plus a single Your genres list; scanned genres pin on select."
+  "notes": "Genre scan falls back to stats.fm public search; batch limit; error counts in the toast."
 }

@@ -44,7 +44,9 @@ function fakeEl() {
 const platformState = {
   ArtistAPI: {
     getArtist: async (uri) => ({
-      genres: uri.endsWith("a1") ? ["uk garage", "garage house"] : ["ukg revival", "drum and bass"],
+      genres: uri.endsWith("a1") ? ["uk garage", "garage house"]
+        : uri.endsWith("a3") ? [] // no tags from Spotify — must fall back to stats.fm
+        : ["ukg revival", "drum and bass"],
     }),
   },
 };
@@ -99,7 +101,12 @@ global.document = documentMock;
 global.navigator = global.window.navigator;
 global.localStorage = global.window.localStorage;
 global.Spicetify = spicetify;
-global.fetch = async () => { throw new Error("network disabled in smoke test"); };
+global.fetch = async (url) => {
+  if (String(url).includes("api.stats.fm")) {
+    return { ok: true, json: async () => ({ items: { artists: [{ genres: ["ambient"], externalIds: { spotify: ["a3"] } }] } }) };
+  }
+  throw new Error("network disabled in smoke test");
+};
 global.crypto = { subtle: { digest: async () => new Uint8Array(32) }, getRandomValues: (a) => a };
 global.Image = function () { return { set src(v) {}, onload: null, onerror: null, width: 100, height: 100 }; };
 global.HTMLCanvasElement = function () {};
@@ -109,8 +116,12 @@ let errors = [];
 process.on("uncaughtException", (e) => { errors.push(e); });
 
 storage.set("volna:profile:v6", JSON.stringify({
-  topArtists: [{ uri: "spotify:artist:a1", name: "A1" }, { uri: "spotify:artist:a2", name: "A2" }],
-  taste: [["spotify:artist:a1", 3], ["spotify:artist:a2", 1]],
+  topArtists: [
+    { uri: "spotify:artist:a1", name: "A1" },
+    { uri: "spotify:artist:a2", name: "A2" },
+    { uri: "spotify:artist:a3", name: "A3" },
+  ],
+  taste: [["spotify:artist:a1", 3], ["spotify:artist:a2", 1], ["spotify:artist:a3", 2]],
 }));
 
 try {
@@ -131,11 +142,12 @@ setTimeout(() => {
     if (names[0] !== "UK Garage") fails.push("first genre is " + names[0]);
     if (!names.includes("Electronic")) fails.push("Electronic missing: " + names.join(", "));
     if (!names.includes("Drum & Bass")) fails.push("Drum & Bass missing: " + names.join(", "));
+    if (!names.includes("Ambient")) fails.push("stats.fm fallback did not contribute: " + names.join(", "));
     if (new Set(names).size !== names.length) fails.push("duplicates: " + names.join(", "));
     const saved = storage.get("volna:genres:v1");
     if (!saved || !saved.includes("UK Garage")) fails.push("scan was not persisted");
     if (fails.length) { console.error("FAIL: " + fails.join("; ")); process.exit(1); }
-    console.log("PASS: genre scan folded " + names.length + " genres — " + names.join(", "));
+    console.log("PASS: genre scan (incl. stats.fm fallback) folded " + names.length + " genres — " + names.join(", "));
     process.exit(0);
   }).catch((e) => { console.error("FAIL: " + (e.stack || e)); process.exit(1); });
 }, 300);

@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.7";
+  const VERSION = "1.1.8";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -189,25 +189,42 @@
     return hit ? hit[0] : "";
   }
   const artistGenreCache = new Map();
-  let genreSrc = { artists: 0, withGenres: 0, apiErr: 0, gqlErr: 0 };
-  async function artistGenres(uri) {
+  let genreSrc = { artists: 0, api: 0, gql: 0, stats: 0, apiErr: 0, gqlErr: 0, statsErr: 0 };
+  // stats.fm's public artist search needs no account and carries genres where Spotify's client hides them.
+  async function statsFmGenres(name, artistUri) {
+    if (!name) return [];
+    try {
+      const r = await fetch("https://api.stats.fm/api/v1/search/elastic?type=artist&limit=1&query=" + encodeURIComponent(name));
+      if (!r.ok) { genreSrc.statsErr++; return []; }
+      const d = await r.json();
+      const a = d && d.items && d.items.artists && d.items.artists[0];
+      if (!a) return [];
+      const ids = (a.externalIds && a.externalIds.spotify) || [];
+      if (artistUri && ids.length && !ids.includes(idOf(artistUri))) return []; // different artist with the same name
+      return (a.genres || []).filter(Boolean);
+    } catch (e) { genreSrc.statsErr++; return []; }
+  }
+  async function artistGenres(uri, name) {
     if (artistGenreCache.has(uri)) return artistGenreCache.get(uri);
-    const out = [];
+    let out = [];
     // 1) platform artist object — cheapest, but not every client exposes genres here
     try {
       const a = await Spicetify.Platform.ArtistAPI.getArtist(uri);
       const g = a && (a.genres || (a.profile && a.profile.genres));
-      if (Array.isArray(g)) for (const x of g) out.push(typeof x === "string" ? x : x && x.name);
+      if (Array.isArray(g)) out = out.concat(g.map((x) => (typeof x === "string" ? x : x && x.name)).filter(Boolean));
     } catch (e) { genreSrc.apiErr++; }
     // 2) GraphQL artist overview
     if (!out.length) {
       try {
         const d = await gql("queryArtistOverview", { uri, locale: "", includePrerelease: false });
-        for (const x of d?.artistUnion?.profile?.genres?.items || []) out.push(x && x.name);
+        const items = d?.artistUnion?.profile?.genres?.items || d?.artistUnion?.genres?.items || [];
+        out = out.concat(items.map((x) => x && x.name).filter(Boolean));
       } catch (e) { genreSrc.gqlErr++; }
     }
+    // 3) stats.fm public search
+    if (!out.length) out = out.concat(await statsFmGenres(name, uri));
     const clean = [...new Set(out.filter(Boolean))];
-    if (clean.length) genreSrc.withGenres++;
+    if (clean.length) genreSrc.withGenres = (genreSrc.withGenres || 0) + 1;
     artistGenreCache.set(uri, clean);
     return clean;
   }
@@ -241,16 +258,19 @@
     }
     const artists = (P.topArtists || []).slice(0, 40);
     if (!artists.length) { logEvent("genres: no artists yet — start a wave first"); return genreScan.list; }
-    genreSrc = { artists: artists.length, withGenres: 0, apiErr: 0, gqlErr: 0 };
+    genreSrc = { artists: artists.length, withGenres: 0, api: 0, gql: 0, stats: 0, apiErr: 0, gqlErr: 0, statsErr: 0 };
     const score = new Map();
-    await Promise.all(artists.map(async (a) => {
-      const list = await artistGenres(a.uri).catch(() => []);
-      const w = 1 + (P.taste.get(a.uri) || 0);
-      for (const raw of list) {
-        const g = canonicalGenre(raw);
-        if (g) score.set(g, (score.get(g) || 0) + w);
-      }
-    }));
+    // Small batches: stats.fm is a public service, no reason to hammer it with 40 parallel calls.
+    for (let i = 0; i < artists.length; i += 5) {
+      await Promise.all(artists.slice(i, i + 5).map(async (a) => {
+        const list = await artistGenres(a.uri, a.name).catch(() => []);
+        const w = 1 + (P.taste.get(a.uri) || 0);
+        for (const raw of list) {
+          const g = canonicalGenre(raw);
+          if (g) score.set(g, (score.get(g) || 0) + w);
+        }
+      }));
+    }
     genreScan = {
       at: Date.now(),
       list: [...score.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12)
@@ -259,9 +279,9 @@
     saveGenreScan();
     logEvent("Genres scanned", {
       artists: genreSrc.artists, withGenres: genreSrc.withGenres, genres: genreScan.list.length,
-      apiErr: genreSrc.apiErr, gqlErr: genreSrc.gqlErr,
+      apiErr: genreSrc.apiErr, gqlErr: genreSrc.gqlErr, statsErr: genreSrc.statsErr,
     });
-    if (!genreScan.list.length) logEvent("genres: Spotify returned no genre tags for these artists");
+    if (!genreScan.list.length) logEvent("genres: no source returned tags for these artists");
     return genreScan.list;
   }
   const DEFAULTS = {
@@ -3245,7 +3265,8 @@
         const list = await scanGenres(true).catch(() => []);
         Spicetify.showNotification(list.length
           ? `Your genres: ${list.length} found`
-          : "Spotify returned no genre tags for your top artists — add one by hand", !list.length);
+          : `No genre tags for ${genreSrc.artists} artists (Spotify ${genreSrc.apiErr} err, GraphQL ${genreSrc.gqlErr} err, stats.fm ${genreSrc.statsErr} err) — add one by hand`,
+        !list.length);
         closePanel(); openSettings();
       }));
 

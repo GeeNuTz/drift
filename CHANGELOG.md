@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.8 — 2026-11-09
+
+### Fixed
+- **Genre scan found nothing on this client.** Spotify's artist object and the GraphQL overview both
+  returned empty, so the row stayed bare. A third source now fills the gap: stats.fm's public artist
+  search, which needs no account.
+- Scans run in batches of five instead of forty parallel requests.
+- The failure toast now says why: `No genre tags for 40 artists (Spotify 0 err, GraphQL 12 err,
+  stats.fm 0 err)`.
+
+### Privacy
+- One new outbound destination, used only as a fallback during a scan: `api.stats.fm`, queried with an
+  artist name and returning public genre data. Documented in the README privacy table.
+
 ## 1.1.7 — 2026-11-09
 
 ### Changed

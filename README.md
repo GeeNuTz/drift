@@ -105,6 +105,7 @@ Drift's own.
 | Spotify GraphQL (`api-partner.spotify.com`) | while a wave is running | recommendations, artist data, playlist search |
 | Spotify playlist API | when a tag pool or a source playlist loads | track lists |
 | Spotify artist API | when genres are scanned (once a day, or on **Rescan**) | artist genres |
+| `api.stats.fm` artist search | only when Spotify has no genre for an artist during a scan | public artist genres, looked up by artist name |
 | Spotify image CDN (`i.scdn.co`) | when artwork is shown | covers |
 
 Nothing is sent anywhere else. Diagnose → *Drift for Spotify — Diagnostics* shows exactly which calls

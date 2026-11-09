@@ -1,6 +1,6 @@
 {
   "name": "drift-spicetify",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "private": true,
   "description": "A personal endless wave for Spotify, as a single-file Spicetify extension",
   "license": "MIT",
