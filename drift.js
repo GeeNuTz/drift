@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.3";
+  const VERSION = "1.1.4";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -74,6 +74,7 @@
     dislikeNear: "volna:dislikeNear:v1",
     installId: "volna:installId:v1",
     stats: "volna:stats:v1",
+    genres: "volna:genres:v1",
     discovered: "volna:discovered:v1",
     presets: "volna:presets:v1",
     proWas: "volna:proWas:v1",
@@ -158,6 +159,82 @@
     ["road", "On the road"], ["sleep", "Falling asleep"]];
   const GENRES = [["rap", "Rap"], ["phonk", "Phonk"], ["rock", "Rock"], ["pop", "Pop"],
     ["electronic", "Electronic"], ["lofi", "Lo-fi"], ["indie", "Indie"], ["metal", "Metal"]];
+
+  // ---- Discovered genres -------------------------------------------------
+  // Spotify tags artists with a long tail of near-duplicates ("uk garage", "ukg",
+  // "garage revival", "bassline"). Everything is folded into one spelling before it
+  // reaches the panel, otherwise the row is forty chips of noise.
+  const GENRE_ALIASES = [
+    [/uk ?garage|^ukg|garage revival|speed garage|bassline|2-?step/i, "UK Garage"],
+    [/drum ?(?:and|&) ?bass|^dnb$|^d&b$|jungle|liquid funk|neurofunk/i, "Drum & Bass"],
+    [/phonk|memphis rap/i, "Phonk"],
+    [/lo-?fi|chillhop/i, "Lo-fi"],
+    [/hip ?hop|hip-hop|^rap$|^trap$|drill|grime/i, "Rap"],
+    [/metalcore|deathcore|nu metal|^metal$/i, "Metal"],
+    [/shoegaze|dream pop|^indie/i, "Indie"],
+    [/dubstep|techno|trance|house|edm|electronic|electro/i, "Electronic"],
+    [/grunge|alternative rock|^rock$|hard rock|punk/i, "Rock"],
+    [/^pop$|dance pop|synth ?pop|k-pop/i, "Pop"],
+  ];
+  function canonicalGenre(name) {
+    const g = String(name || "").trim();
+    if (!g) return "";
+    for (const [re, canon] of GENRE_ALIASES) if (re.test(g)) return canon;
+    return g.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  function genreKey(label) {
+    const want = String(label || "").toLowerCase();
+    const hit = GENRES.find(([k, l]) => k === want || l.toLowerCase() === want);
+    return hit ? hit[0] : "";
+  }
+  const artistGenreCache = new Map();
+  async function artistGenres(uri) {
+    if (artistGenreCache.has(uri)) return artistGenreCache.get(uri);
+    let out = [];
+    try {
+      const a = await Spicetify.Platform.ArtistAPI.getArtist(uri);
+      out = (a && a.genres) || [];
+    } catch (e) { logEvent("artist genres: API error", String(e)); }
+    if (!out.length) {
+      try {
+        const d = await gql("queryArtistOverview", { uri, locale: "", includePrerelease: false });
+        out = (d?.artistUnion?.profile?.genres?.items || []).map((x) => x.name).filter(Boolean);
+      } catch (e) { logEvent("artist genres: GraphQL error", String(e)); }
+    }
+    artistGenreCache.set(uri, out);
+    return out;
+  }
+  let genreScan = { at: 0, list: [] };
+  function loadGenreScan() {
+    try {
+      const r = JSON.parse(lsGet(K.genres) || "null");
+      if (r && Array.isArray(r.list)) genreScan = { at: r.at || 0, list: r.list };
+    } catch {}
+  }
+  function saveGenreScan() { lsSet(K.genres, JSON.stringify(genreScan)); }
+  // Scan = your top artists, weighted by how much they are actually yours.
+  async function scanGenres(force) {
+    if (!force && genreScan.at && Date.now() - genreScan.at < 24 * 3600000) return genreScan.list;
+    const artists = (P.topArtists || []).slice(0, 40);
+    if (!artists.length) return genreScan.list;
+    const score = new Map();
+    await Promise.all(artists.map(async (a) => {
+      const list = await artistGenres(a.uri).catch(() => []);
+      const w = 1 + (P.taste.get(a.uri) || 0);
+      for (const raw of list) {
+        const g = canonicalGenre(raw);
+        if (g) score.set(g, (score.get(g) || 0) + w);
+      }
+    }));
+    genreScan = {
+      at: Date.now(),
+      list: [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
+        .map(([name, weight]) => ({ name, weight: Math.round(weight * 10) / 10 })),
+    };
+    saveGenreScan();
+    logEvent("Genres scanned", { artists: artists.length, genres: genreScan.list.length });
+    return genreScan.list;
+  }
 
   const DEFAULTS = {
     character: "",
@@ -2782,6 +2859,7 @@
     flushSaves,
     lyricsOf: (u) => lyricsKnown.get(u),
     openRecap, getStats: () => stats, getPresets: () => presets,
+    scanGenres, getGenres: () => genreScan.list, canonicalGenre, genreKey,
   };
 
   // ==================================================================
@@ -3128,6 +3206,50 @@
         if (e.key === "Enter") { settings.genre = gi.value.trim(); selectInGroup(genreGroup, settings.genre); refreshChipStates(); applyLive(); }
       });
       p.appendChild(gi);
+
+      if (genreScan.list.length) {
+        const gsec = section("Your genres");
+        const rescan = document.createElement("button");
+        rescan.className = "volna-link"; rescan.textContent = "Rescan";
+        rescan.title = "Scan your top artists again";
+        rescan.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          rescan.textContent = "Scanning…";
+          await scanGenres(true).catch(() => {});
+          closePanel(); openSettings();
+        });
+        gsec.appendChild(rescan);
+        p.appendChild(gsec);
+        const mine = document.createElement("div"); mine.className = "volna-chips";
+        genreScan.list.forEach(({ name }) => {
+          const val = genreKey(name) || name.toLowerCase();
+          mine.appendChild(chip(name, settings.genre === val, () => {
+            settings.genre = settings.genre === val ? "" : val;
+            gi.value = GENRES.some((g) => g[0] === settings.genre) ? "" : settings.genre;
+            selectInGroup(genreGroup, settings.genre);
+            applyLive();
+            closePanel(); openSettings();
+          }));
+        });
+        p.appendChild(mine);
+      } else {
+        const gsec = section("Your genres");
+        const rescan = document.createElement("button");
+        rescan.className = "volna-link"; rescan.textContent = "Scan my genres";
+        rescan.title = "Read the genres of the artists you actually play";
+        rescan.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          rescan.textContent = "Scanning…";
+          await scanGenres(true).catch(() => {});
+          closePanel(); openSettings();
+        });
+        gsec.appendChild(rescan);
+        p.appendChild(gsec);
+        // Scan once the profile has artists, at most every 10 minutes — never on every rebuild.
+        if ((P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
+          scanGenres().then(() => { if (genreScan.list.length && panelEl) { closePanel(); openSettings(); } }).catch(() => {});
+        }
+      }
     }
     refreshChipStates();
 
@@ -3351,7 +3473,7 @@
   onProChanged();
   loadWaveLikes();
   loadQuickSkips();
-  loadBannedTracks(); loadDislikes(); loadStats(); loadPresets();
+  loadBannedTracks(); loadDislikes(); loadStats(); loadPresets(); loadGenreScan();
   loadAffinity();
   loadTrackHist(); loadArtistHist();
   loadArtistDisk(); loadLyricsDisk(); loadSkipHist();
@@ -3387,5 +3509,6 @@
   refreshRemoteConfig().catch(() => {});
   setInterval(() => { refreshRemoteConfig().catch(() => {}); onProChanged(); trialReminder(); recapNotice(); }, 10 * 60000);
   setTimeout(() => { trialReminder(); recapNotice(); checkFreeUpdate(); }, 8000);
+  setTimeout(() => { scanGenres().catch(() => {}); }, 15000);
   logEvent("Loaded v" + VERSION);
 })();

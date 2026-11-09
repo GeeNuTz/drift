@@ -21,6 +21,8 @@ build step.
   plays. Skipping within the first seconds benches a track for a week.
 - **Follows your mood.** Genre and language are hard constraints; mood and activity bias the choice
   rather than dictating it.
+- **Knows your genres.** Scans the artists you actually play, folds `uk garage` / `ukg` / `garage revival`
+  into one name, and offers them as chips — no more guessing the string Spotify's search wants.
 - **Starts anywhere.** Right-click a playlist or an artist → *Start Drift*.
 - **Reacts to a like.** Liking the current track queues two similar tracks right after it, without
   interrupting playback.
@@ -54,6 +56,7 @@ Restart Spotify and the Drift button appears in the playbar, left of Shuffle.
 | Skip a track | The wave re-routes on the spot; a skip streak triggers a direction change |
 | Thumbs-down (playbar) | Bans the artist for 180 minutes, adjustable in settings |
 | Saved waves | *Save current* stores the setup; click a saved chip to restore it |
+| Your genres | Chips discovered from your top artists; **Rescan** rebuilds the list |
 
 ## How the wave picks
 
@@ -80,6 +83,7 @@ weight; hard filters decide who is eligible, then a weighted sample picks the ne
 | Mood | Energetic · Happy · Calm · Sad · Instrumental | bias (Instrumental is a language constraint) |
 | Language | Russian · Non-Russian · Instrumental | hard |
 | Genre | Rap · Phonk · Rock · Pop · Electronic · Lo-fi · Indie · Metal · custom | hard |
+| Your genres | Discovered from your top artists, folded to one spelling per genre | hard (same slot) |
 
 Genre × mood combinations produce their own playlist searches, so "sad rap" and "chill rock" are
 distinct pools rather than one filter applied to the other.
@@ -100,6 +104,7 @@ Drift's own.
 |---|---|---|
 | Spotify GraphQL (`api-partner.spotify.com`) | while a wave is running | recommendations, artist data, playlist search |
 | Spotify playlist API | when a tag pool or a source playlist loads | track lists |
+| Spotify artist API | when genres are scanned (once a day, or on **Rescan**) | artist genres |
 | Spotify image CDN (`i.scdn.co`) | when artwork is shown | covers |
 
 Nothing is sent anywhere else. Diagnose → *Drift for Spotify — Diagnostics* shows exactly which calls

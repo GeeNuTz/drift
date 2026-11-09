@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.4 — 2026-11-09
+
+### Added
+- **Your genres** — Drift scans the artists you actually play, reads their Spotify genres, and offers
+  the result as chips above the fixed genre row. Clicking one fills the genre filter.
+- **Genre folding** — `uk garage`, `ukg`, `garage revival`, `bassline` collapse into one name before
+  they reach the UI; the same table maps labels back to the eight built-in filter keys.
+- **Rescan** — rebuild the list on demand; otherwise it refreshes at most once a day.
+- Discovery is weighted by your taste map, so a genre carried by artists you play constantly outranks
+  one that appears once.
+
+### Changed
+- Genre scan runs once at startup and on panel open when the profile has artists, never on every
+  rebuild (that would flicker the panel).
+- Genres are cached in `volna:genres:v1`; no new network destination — Spotify's artist API and
+  GraphQL only.
+
 ## 1.1.3 — 2026-11-09
 
 First English-only base. Behaviour matches the 1.1.3 build; everything user-facing is English.

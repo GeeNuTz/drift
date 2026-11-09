@@ -27,6 +27,7 @@ stylesheet. A 1.5 s interval re-injects the button if Spotify re-renders the pla
 | GraphQL | `getDef`, `gql`, `trackFromGql` | Persisted queries registered lazily from known hashes |
 | Artists | `artistOverviewTracks`, `relatedArtists`, `recommendByTrack` | Cached overviews, related graph, Spotify recommender |
 | Profile | `buildProfile`, `ensureTaste`, `applyProfile`, `tasteOf` | Top artists/tracks, familiarity, taste map |
+| Genres | `canonicalGenre`, `genreKey`, `scanGenres`, `artistGenres` | Genre tags folded to one vocabulary; scanned from top artists, cached daily |
 | Candidates | `addCand`, `hardFilter`, `refreshPoolOnce`, `prunePool` | Weighted pool with source attribution |
 | Wave | `startWave`, `stopWave`, `toggleWave`, `shakeWave` | Staged candidate fill, then queue feeding |
 | Queue | `enqueue`, `feedQueue`, `spotifyQueueState`, `verifyQueue` | Uses internal `addToQueue` to avoid the toast |
