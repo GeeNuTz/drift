@@ -1,0 +1,13 @@
+{
+  "name": "drift-spicetify",
+  "version": "1.1.3",
+  "private": true,
+  "description": "A personal endless wave for Spotify, as a single-file Spicetify extension",
+  "license": "MIT",
+  "main": "drift.js",
+  "scripts": {
+    "check": "node --check drift.js",
+    "test": "node --check drift.js && node test/gate.test.js && node test/markup.test.js && node test/smoke.test.js && node test/click.test.js && node test/source.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
