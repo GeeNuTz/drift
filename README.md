@@ -131,6 +131,11 @@ npm test
 The file header documents the data flow, the storage keys and the invariants to preserve. Deeper notes
 live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Versioning
+
+`1.1.3` is the English base build: `EDITION = "dev"`, no gate, every source and filter available.
+`version.json` mirrors `VERSION` in `drift.js`.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
