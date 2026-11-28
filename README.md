@@ -8,7 +8,7 @@ history and likes, keeps a pool of candidates fed from several sources, and keep
 topped up. Skip something and the wave changes direction instead of arguing. Like something and it
 follows you immediately.
 
-![Drift panel open in Spotify](docs/drift-panel.jpg)
+![Drift panel open in Spotify](docs/screenshots/panel.jpg)
 
 A single-file [Spicetify](https://spicetify.app) extension. No account, no server, no analytics, no
 build step.
