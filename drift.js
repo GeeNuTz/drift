@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.1.9";
+  const VERSION = "1.1.10";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };

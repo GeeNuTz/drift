@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.10 — 2026-11-29
+
+### Changed
+- **Panel screenshot refreshed.** It now shows the current sidebar: saved waves (including playlist
+  waves), the Your Genres row with Rescan, and the mood/genre chips as they render today.
+- No code change.
+
 ## 1.1.9 — 2026-11-09
 
 ### Fixed
