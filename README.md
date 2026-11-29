@@ -155,6 +155,17 @@ live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+## Credits & thanks
+
+Drift bundles no third-party code. It stands on:
+
+- **Spicetify** — extension API, player-bar hooks, storage — [spicetify.app](https://spicetify.app)
+- **Spotify** — playback, GraphQL and library data — Spotify AB
+- **stats.fm** — public artist search and genre fallback — [stats.fm](https://stats.fm)
+
+Thanks to the Spicetify maintainers for keeping the extension API usable across client versions, and
+to stats.fm for publishing an open endpoint instead of a walled garden.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
