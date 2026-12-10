@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.4.0] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Settings rebuilt as a sectioned dialog.** A title bar with a close button, a section list on the left
+  (Wave, Filters, Genres, Saved waves, Actions) and one page on the right, so no single scroll holds every control.
+
+### 🐛 Bug Fixes & Corrections
+- The panel no longer opens taller than the window: it caps at 86 vh and scrolls inside the page area.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- Every existing control was moved, not rewritten: the same handlers, chips and preset block now live in pages.
+
+### 🤝 Credits & Acknowledgments
+- **Listening Stats (Xndr2)** — the section-list-plus-page layout is modelled on its Settings dialog.
+
 ## [1.3.0] - 2026-12-10
 
 ### 🚀 Upgrades & New Features
