@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.4.1] - 2026-12-10
+
+### 🐛 Bug Fixes & Corrections
+- **The sectioned dialog is gone.** The single scrolling panel is back — one column, everything visible by
+  scrolling, as it was before 1.4.0.
+
+### 🚀 Upgrades & New Features
+- **New skin on the old layout:** sticky header with the edition and version plus a close button, the Listening Stats
+  palette (near-black panel, mint accent, muted labels), section labels as small uppercase dividers, roomier rows,
+  chip and link colours brought in line, and checkboxes drawn as switches.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- Every handler, chip and preset is byte-for-byte the previous behaviour; only classes and the wrapper changed.
+- Panel widened from 340 px to 408 px and capped at 82 vh, with the body scrolling under the sticky header.
+
+### 🤝 Credits & Acknowledgments
+- **Listening Stats (Xndr2)** — the palette and the switch styling this follows.
+
 ## [1.4.0] - 2026-12-10
 
 ### 🚀 Upgrades & New Features

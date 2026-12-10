@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.4.0";
+  const VERSION = "1.4.1";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -3219,47 +3219,27 @@
     chipRegistry = [];
     const pro = proActive();
     const p = document.createElement("div");
-    p.className = "volna-panel volna-settings";
+    p.className = "volna-panel";
     p.addEventListener("click", (e) => e.stopPropagation());
 
-    // Settings shell: title bar, section list on the left, one page on the right.
-    const head = document.createElement("div"); head.className = "volna-set-head";
-    const title = document.createElement("h2"); title.className = "volna-set-title"; title.textContent = "Settings";
-    const closeX = document.createElement("button"); closeX.className = "volna-set-close"; closeX.type = "button";
-    closeX.setAttribute("aria-label", "Close settings"); closeX.textContent = "✕";
-    closeX.addEventListener("click", () => closePanel());
-    head.appendChild(title); head.appendChild(closeX);
+    const head = document.createElement("div"); head.className = "volna-head";
+    const headText = document.createElement("div");
+    const headTitle = document.createElement("div"); headTitle.className = "volna-head-title"; headTitle.textContent = "Drift";
+    const headSub = document.createElement("div"); headSub.className = "volna-head-sub";
+    headSub.textContent = EDITION === "pro" ? `Pro · v${VERSION}` : `v${VERSION}`;
+    headText.appendChild(headTitle); headText.appendChild(headSub);
+    const headX = document.createElement("button"); headX.className = "volna-head-x"; headX.type = "button";
+    headX.setAttribute("aria-label", "Close"); headX.textContent = "✕";
+    headX.addEventListener("click", () => closePanel());
+    head.appendChild(headText); head.appendChild(headX);
     p.appendChild(head);
 
-    const body = document.createElement("div"); body.className = "volna-set-body";
-    const nav = document.createElement("nav"); nav.className = "volna-set-nav";
-    const main = document.createElement("div"); main.className = "volna-set-main";
-    body.appendChild(nav); body.appendChild(main);
+    const body = document.createElement("div"); body.className = "volna-body";
     p.appendChild(body);
-
-    const pages = {};
-    const pageOrder = [["wave", "Wave"], ["filters", "Filters"], ["genres", "Genres"], ["saved", "Saved waves"], ["actions", "Actions"]];
-    pageOrder.forEach(([id, label]) => {
-      const page = document.createElement("div");
-      page.className = "volna-set-page"; page.dataset.page = id;
-      main.appendChild(page);
-      pages[id] = page;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "volna-set-nav-item"; b.textContent = label; b.dataset.page = id;
-      b.addEventListener("click", () => showPage(id));
-      nav.appendChild(b);
-    });
-    function showPage(id) {
-      pageOrder.forEach(([pid]) => { pages[pid].style.display = pid === id ? "" : "none"; });
-      [...nav.children].forEach((b) => b.classList.toggle("active", b.dataset.page === id));
-    }
-    showPage("wave");
-    const pageWave = pages.wave, pageFilters = pages.filters, pageGenres = pages.genres,
-          pageSaved = pages.saved, pageActions = pages.actions;
 
     const st = document.createElement("div"); st.id = "volna-status"; st.className = "volna-status";
     st.textContent = (S.active ? "Playing: " : "Off · ") + waveLabel(true);
-    pageWave.appendChild(st);
+    body.appendChild(st);
     if (waveSource) {
       const sr = document.createElement("div"); sr.className = "volna-src";
       const lab = document.createElement("span"); lab.className = "volna-src-name";
@@ -3267,11 +3247,11 @@
       lab.title = waveSource.name || "";
       const x = document.createElement("button"); x.className = "volna-src-x"; x.textContent = "✕"; x.title = "Back to regular Drift for Spotify";
       x.addEventListener("click", () => { clearSource(); closePanel(); });
-      sr.appendChild(lab); sr.appendChild(x); pageWave.appendChild(sr);
+      sr.appendChild(lab); sr.appendChild(x); body.appendChild(sr);
     }
 
     const banner = recapBanner();
-    if (banner) pageWave.appendChild(banner);
+    if (banner) body.appendChild(banner);
 
     const row = document.createElement("div"); row.className = "volna-row";
     const start = document.createElement("button");
@@ -3282,24 +3262,24 @@
     shake.className = "volna-shake"; shake.innerHTML = ICON_SHAKE; shake.title = "Shake up — new direction";
     shake.addEventListener("click", () => shakeWave());
     row.appendChild(start); row.appendChild(shake);
-    pageWave.appendChild(row);
-    if (pro) presetsBlock(pageSaved);
+    body.appendChild(row);
+    if (pro) presetsBlock(p);
 
-    if (pro) toggleGroup(pageFilters, "Activity", ACTIVITIES, "activity");
-    toggleGroup(pageFilters, "Character", CHARACTERS, "character");
+    if (pro) toggleGroup(p, "Activity", ACTIVITIES, "activity");
+    toggleGroup(p, "Character", CHARACTERS, "character");
     if (pro) {
       if (UI_RU) {
-        toggleGroup(pageFilters, "By mood", MOODS, "mood");
-        toggleGroup(pageFilters, "By language", LANGS, "language");
+        toggleGroup(p, "By mood", MOODS, "mood");
+        toggleGroup(p, "By language", LANGS, "language");
       } else {
-        toggleGroup(pageFilters, "Mood", [...MOODS, ["instrumental", "Instrumental", "language"]], "mood");
+        toggleGroup(p, "Mood", [...MOODS, ["instrumental", "Instrumental", "language"]], "mood");
       }
 
       // Presets only. Custom genres live in "Your genres" below — one input, one list.
-      const genreGroup = toggleGroup(pageGenres, "Genre", GENRES, "genre");
+      const genreGroup = toggleGroup(p, "Genre", GENRES, "genre");
 
       const names = genreNames();
-      pageGenres.appendChild(sectionRow("Your genres", names.length ? "Rescan" : "Scan my genres", async (e) => {
+      body.appendChild(sectionRow("Your genres", names.length ? "Rescan" : "Scan my genres", async (e) => {
         e.stopPropagation();
         const btn = e.currentTarget;
         btn.textContent = "Scanning…"; btn.disabled = true;
@@ -3349,7 +3329,7 @@
       });
       add.classList.add("volna-chip-add");
       mine.appendChild(add);
-      pageGenres.appendChild(mine);
+      body.appendChild(mine);
 
       if (!names.length && (P.topArtists || []).length && Date.now() - genreScan.at > 10 * 60000) {
         // First open after a profile exists: fill the scanned half in the background, once.
@@ -3363,7 +3343,7 @@
       const box = document.createElement("input"); box.type = "checkbox"; box.checked = !!settings[key];
       box.addEventListener("change", () => { settings[key] = box.checked; applyLive(); });
       r2.appendChild(box); r2.appendChild(document.createTextNode(" " + label));
-      pageFilters.appendChild(r2);
+      body.appendChild(r2);
     };
     check("No AI tracks", "blockAI");
     check("Skip explicit", "explicitFilter");
@@ -3379,7 +3359,7 @@
     const rb = document.createElement("button"); rb.className = "volna-link"; rb.textContent = "Rebuild taste";
     rb.addEventListener("click", async () => { try { await buildProfile(true); Spicetify.showNotification("Taste rebuilt"); } catch {} });
     foot.appendChild(rb);
-    pageActions.appendChild(foot);
+    body.appendChild(foot);
     return p;
   }
   function openSettings() {
@@ -3480,27 +3460,30 @@
       .volna-ctrl-btn{background:transparent;border:none;color:var(--spice-subtext,#b3b3b3);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:50%;flex:none;}
       .volna-ctrl-btn:hover{color:var(--spice-text,#fff);}
       .volna-ctrl-btn.volna-on{color:#1ed760;}
-      .volna-panel{position:fixed;z-index:9999;width:340px;max-width:92vw;max-height:80vh;overflow-y:auto;background:#181818;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;box-shadow:0 16px 48px rgba(0,0,0,.6);color:#fff;font-size:13px;box-sizing:border-box;}
-  .volna-settings{width:760px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;background:#14161c;border-radius:14px;border-color:rgba(255,255,255,.08);}
-  .volna-set-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 10px;}
-  .volna-set-title{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#5cf2a8;}
-  .volna-set-close{background:transparent;border:0;color:#cfd6e2;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;}
-  .volna-set-close:hover{background:rgba(255,255,255,.08);}
-  .volna-set-body{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0;flex:1 1 auto;}
-  .volna-set-nav{display:flex;flex-direction:column;gap:2px;padding:6px 10px 16px;border-right:1px solid rgba(255,255,255,.07);overflow-y:auto;}
-  .volna-set-nav-item{background:transparent;border:0;border-radius:8px;text-align:left;padding:9px 12px;font-size:13px;font-weight:600;color:#8b93a3;cursor:pointer;}
-  .volna-set-nav-item:hover{background:rgba(255,255,255,.06);color:#eef1f6;}
-  .volna-set-nav-item.active{background:rgba(255,255,255,.08);color:#eef1f6;}
-  .volna-set-main{min-width:0;overflow-y:auto;padding:6px 20px 20px;}
-  .volna-set-page .volna-sec{margin-top:10px;font-size:14px;font-weight:700;color:#eef1f6;border-top:0;padding-top:0;}
-  .volna-set-page .volna-sec:first-child{margin-top:0;}
-  .volna-set-main .volna-sec{border-top:1px solid rgba(255,255,255,.08);padding-top:12px;}
-  .volna-set-main .volna-status{font-size:12px;opacity:.75;margin-bottom:10px;}
-  .volna-set-main .volna-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
-  .volna-set-main .volna-foot{border-top:1px solid rgba(255,255,255,.08);margin-top:12px;padding-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
-  .volna-set-main .volna-exrow{display:flex;align-items:center;gap:8px;padding:6px 0;}
+      .volna-panel{position:fixed;z-index:9999;width:408px;max-width:94vw;max-height:82vh;overflow-y:auto;background:#14161c;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:0;box-shadow:0 24px 60px rgba(0,0,0,.6);color:#eef1f6;font-size:13px;box-sizing:border-box;scrollbar-width:thin;}
+  .volna-panel::-webkit-scrollbar{width:8px}.volna-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px}
+  .volna-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 12px;background:#14161c;border-bottom:1px solid rgba(255,255,255,.07);border-radius:14px 14px 0 0;}
+  .volna-head-title{font-size:16px;font-weight:800;letter-spacing:-.01em;color:#5cf2a8;}
+  .volna-head-sub{font-size:11px;color:#8b93a3;margin-top:2px;}
+  .volna-head-x{background:transparent;border:0;color:#8b93a3;font-size:15px;cursor:pointer;padding:2px 6px;border-radius:6px}
+  .volna-head-x:hover{background:rgba(255,255,255,.08);color:#eef1f6}
+  .volna-body{padding:12px 16px 16px;}
+  .volna-sec{margin:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8b93a3;border-top:1px solid rgba(255,255,255,.07);padding-top:12px;}
+  .volna-body > .volna-sec:first-child{margin-top:0;border-top:0;padding-top:0;}
+  .volna-status{font-size:12px;color:#cfd6e2;margin-bottom:10px;}
+  .volna-row{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+  .volna-start{flex:1;border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:13px;background:#5cf2a8;color:#08120c;cursor:pointer}
+  .volna-start:hover{filter:brightness(1.06)}
+  .volna-shake{border:1px solid rgba(255,255,255,.16);background:transparent;color:#cfd6e2;border-radius:9px;width:38px;height:38px;cursor:pointer}
+  .volna-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .volna-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+  .volna-exrow{display:flex;align-items:center;gap:9px;padding:7px 0;color:#cfd6e2}
+  .volna-exrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;margin:0;flex:0 0 auto;transition:background .15s}
+  .volna-exrow input[type=checkbox]:checked{background:#5cf2a8}
+  .volna-exrow input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .15s}
+  .volna-exrow input[type=checkbox]:checked::after{transform:translateX(17px);background:#08120c}
       .volna-status{font-size:12px;opacity:.7;margin-bottom:10px;line-height:1.4;overflow-wrap:anywhere;}
-      .volna-src{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;padding:6px 6px 6px 10px;border-radius:8px;background:rgba(255,255,255,.07);}
+      .volna-src{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 8px 8px 11px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:#cfd6e2;}
       .volna-src-name{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .volna-src-x{flex:none;width:24px;height:24px;border:none;border-radius:50%;background:transparent;color:#fff;opacity:.7;cursor:pointer;font-size:12px;}
       .volna-src-x:hover{opacity:1;background:rgba(255,255,255,.12);}
@@ -3514,9 +3497,10 @@
       .volna-sec-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
       .volna-sec-row .volna-link{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;opacity:.95;}
       .volna-chips{display:flex;flex-wrap:wrap;gap:6px;}
-      .volna-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;cursor:pointer;font-size:12px;}
+      .volna-chip{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#cfd6e2;cursor:pointer;font-size:12px;transition:background .12s,color .12s;}
+  .volna-chip:hover{background:rgba(255,255,255,.08);color:#eef1f6}
       .volna-chip:hover{border-color:#fff;}
-      .volna-chip.on{background:#1ed760;color:#000;border-color:#1ed760;font-weight:700;}
+      .volna-chip.on{background:#5cf2a8;color:#08120c;border-color:#5cf2a8;font-weight:700;}
       .volna-chip.blocked{opacity:.3;cursor:not-allowed;}
       .volna-chip.blocked:hover{border-color:rgba(255,255,255,.18);}
       .volna-chip.locked{opacity:.45;}
@@ -3526,7 +3510,7 @@
       .volna-input{width:100%;margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#121212;color:#fff;box-sizing:border-box;}
       .volna-exrow{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;}
       .volna-foot{display:flex;gap:14px;margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px;}
-      .volna-link{background:none;border:none;color:#1ed760;cursor:pointer;font-size:12px;padding:0;}
+      .volna-link{background:none;border:none;color:#5cf2a8;cursor:pointer;font-size:12px;padding:0;}
       .volna-box pre{white-space:pre-wrap;word-break:break-word;background:#0a0a0a;border:1px solid #333;border-radius:8px;padding:12px;max-height:48vh;overflow:auto;font-size:11px;line-height:1.5;}
       .volna-box button{padding:7px 16px;border-radius:999px;border:none;background:#1ed760;color:#000;font-weight:700;cursor:pointer;margin-right:8px;}
       .volna-box button.volna-btn2{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);}

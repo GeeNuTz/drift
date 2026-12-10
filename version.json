@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "date": "2026-12-10",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "Settings rebuilt as a sectioned dialog."
+  "notes": "Old single-panel settings restored, restyled: sticky header, LS palette, switch-style checks."
 }
