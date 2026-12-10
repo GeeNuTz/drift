@@ -11,7 +11,7 @@
 (function Volna() {
   "use strict";
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.2.1";
   const TAG = "[Drift]";
 
   const BUILD = { key: "", buyer: "" };
@@ -3687,6 +3687,7 @@
       document.body.appendChild(overlay);
     }
     async function check() {
+    if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) return;
       const last = parseInt(ls.get(KEY_CHECKED) || "0", 10) || 0;
       if (Date.now() - last < CHECK_EVERY) return;
       ls.set(KEY_CHECKED, String(Date.now()));
