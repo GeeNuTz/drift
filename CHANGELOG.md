@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.1.10 — 2026-11-29
+## [1.1.10] - 2026-11-29
 
 ### Changed
 - **Panel screenshot refreshed.** It now shows the current sidebar: saved waves (including playlist
   waves), the Your Genres row with Rescan, and the mood/genre chips as they render today.
 - No code change.
 
-## 1.1.9 — 2026-11-09
+## [1.1.9] - 2026-11-09
 
 ### Fixed
 - **A drum & bass wave was playing house.** The relax ladder dropped the tag constraint at tier 5, so
@@ -19,7 +19,7 @@
 ### Notes
 - Starving a genre means fewer candidates by design. If a wave gets quiet, the message names the cause.
 
-## 1.1.8 — 2026-11-09
+## [1.1.8] - 2026-11-09
 
 ### Fixed
 - **Genre scan found nothing on this client.** Spotify's artist object and the GraphQL overview both
@@ -33,7 +33,7 @@
 - One new outbound destination, used only as a fallback during a scan: `api.stats.fm`, queried with an
   artist name and returning public genre data. Documented in the README privacy table.
 
-## 1.1.7 — 2026-11-09
+## [1.1.7] - 2026-11-09
 
 ### Changed
 - **One genre input instead of two.** The free-text field under GENRE is gone; `Your genres` is the only
@@ -44,7 +44,7 @@
 - Multiple genres per wave is on the roadmap, not in the build: it needs a multi-select and a merged
   query model, and a decision on mixed vs sequential playback.
 
-## 1.1.6 — 2026-11-09
+## [1.1.6] - 2026-11-09
 
 ### Added
 - **Your genres is always on screen.** The row renders even with nothing scanned: chips for discovered
@@ -57,7 +57,7 @@
 - Scan and manual lists merge into one row; duplicates are folded by the same `canonicalGenre` table.
 - Empty scan no longer means an empty row — it means "add one by hand".
 
-## 1.1.5 — 2026-11-09
+## [1.1.5] - 2026-11-09
 
 ### Fixed
 - **Scan my genres did nothing.** `scanGenres` returned immediately when the profile had no top artists
@@ -71,7 +71,7 @@
 - Genre fetch tries the platform artist object first and falls back to the GraphQL overview per artist,
   counting failures instead of swallowing them.
 
-## 1.1.4 — 2026-11-09
+## [1.1.4] - 2026-11-09
 
 ### Added
 - **Your genres** — Drift scans the artists you actually play, reads their Spotify genres, and offers
@@ -88,7 +88,7 @@
 - Genres are cached in `volna:genres:v1`; no new network destination — Spotify's artist API and
   GraphQL only.
 
-## 1.1.3 — 2026-11-09
+## [1.1.3] - 2026-11-09
 
 First English-only base. Behaviour matches the 1.1.3 build; everything user-facing is English.
 

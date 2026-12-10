@@ -1,19 +1,14 @@
-# Drift
+# 📦 Drift
 
-**An endless personal wave for Spotify.** It learns from what you like and what you skip, keeps a
-long no-repeat memory, and can start from a playlist or an artist.
-
-Drift answers one question: *what should play next, for me, right now?* It builds a profile from your
-history and likes, keeps a pool of candidates fed from several sources, and keeps Spotify's queue
-topped up. Skip something and the wave changes direction instead of arguing. Like something and it
-follows you immediately.
+> An endless personal wave for Spotify. It learns from what you like and what you skip, keeps a long
+> no-repeat memory, and can start from a playlist or an artist.
 
 ![Drift panel open in Spotify](docs/screenshots/panel.jpg)
 
 A single-file [Spicetify](https://spicetify.app) extension. No account, no server, no analytics, no
 build step.
 
-## What it does
+## 🚀 Key Features
 
 - **Learns your taste.** Liked tracks, replays, skips, quick skips and dislikes feed a profile: top
   artists and tracks, which artists you know, and a taste neighborhood of related artists.
@@ -28,9 +23,29 @@ build step.
   interrupting playback.
 - **Remembers setups.** Save the current mix — filters, character, source — and recall it later.
 
-## Install
+## 🖼️ Screenshots
 
-Requires [Spicetify](https://spicetify.app) 2.x and Spotify desktop.
+| Panel |
+| :--- |
+| <img src="docs/screenshots/panel.jpg" width="420" alt="Drift panel open in Spotify"> |
+
+The panel is the whole interface: saved waves, the Your Genres row, the mood and genre chips, and the
+controls for the current wave.
+
+## 🛠️ Architecture & Tech Stack
+
+| Component | Technology | Purpose |
+| :--- | :--- | :--- |
+| Extension runtime | Spicetify 2.x on Spotify desktop | loads `drift.js`, adds the playbar button, context-menu entries and shortcuts |
+| Wave engine | single-file JavaScript IIFE (`drift.js`) | taste profile, candidate pool, weighted sampling, queue top-up |
+| Storage | `Spicetify.LocalStorage` | profile, settings, saved waves, play memory and caches |
+| Data sources | Spotify GraphQL, playlist and artist APIs; stats.fm | candidates, artist data, playlist search, genre fallback |
+| Diagnostics | in-app panel | build, settings, profile size, tag pools, candidate counts, queue state, event journal |
+| Tooling | Node.js ≥ 18 | tests and the publish gate |
+
+## ⚙️ Quick Start & Installation
+
+Requires [Spicetify](https://spicetify.app) 2.x and the Spotify desktop client.
 
 ```bash
 git clone https://github.com/GeeNuTz/drift.git
@@ -39,12 +54,12 @@ spicetify config extensions drift.js
 spicetify apply
 ```
 
-On Windows the folder is `%appdata%\spicetify\Extensions\`.
+On Windows the extensions folder is `%appdata%\spicetify\Extensions\`.
 
-Restart Spotify and the Drift button appears in the playbar, left of Shuffle.
+Restart Spotify; the Drift button appears in the playbar, left of Shuffle.
 
 > Download the file with **Raw** or the download button — copying the text from GitHub's file view
-> gives you the HTML page, and Spicetify will fail to parse it.
+> gives you the HTML page, and Spicetify fails to parse it.
 
 ## Using it
 
@@ -60,8 +75,8 @@ Restart Spotify and the Drift button appears in the playbar, left of Shuffle.
 
 ## How the wave picks
 
-A pool of candidates is rebuilt continuously. Each candidate carries where it came from and a
-weight; hard filters decide who is eligible, then a weighted sample picks the next track.
+A pool of candidates is rebuilt continuously. Each candidate carries where it came from and a weight;
+hard filters decide who is eligible, then a weighted sample picks the next track.
 
 | Source | What it contributes |
 |---|---|
@@ -132,6 +147,8 @@ npm run verify    # the publish gate: everything above, plus version consistency
 |---|---|
 | `test/gate.test.js` | edition is open, `proActive()` true, no paywall endpoints |
 | `test/markup.test.js` | every selectable tag key produces playlist queries |
+| `test/genres.test.js` | loads against a permissive proxy mock and reaches the start section |
+| `test/scan.test.js` | genre scan folds spellings and falls back to stats.fm |
 | `test/smoke.test.js` | the file loads and initializes without throwing |
 | `test/click.test.js` | the button click builds the panel with every section |
 | `test/source.test.js` | a source wave loads tracks, taste and name from a playlist |
@@ -141,8 +158,8 @@ live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Versioning
 
-`1.1.3` is the English base build: `EDITION = "dev"`, no gate, every source and filter available.
-`version.json` mirrors `VERSION` in `drift.js`.
+The current build is the open English base: `EDITION = "dev"`, no gate, every source and filter
+available. `version.json` mirrors `VERSION` in `drift.js`.
 
 ## Roadmap
 
@@ -151,21 +168,21 @@ live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   decision about behaviour: stay mixed, or run one genre then move to the next. It touches the filter
   model, the pool merge and the tag cache, so it is a design change rather than a UI patch.
 
-## Changelog
+## 🤝 Credits & Acknowledgments
 
-See [CHANGELOG.md](CHANGELOG.md).
+- **[Spicetify](https://spicetify.app)** — the Spicetify project. Extension API, player-bar hooks and
+  storage. Used for the entire runtime surface of Drift.
+- **Spotify** — Spotify AB. Playback, GraphQL and library data. The source of the tracks, playback
+  state and library data Drift works from.
+- **[stats.fm](https://stats.fm)** — stats.fm. Public artist search and the genre fallback used when
+  Spotify has no genre for an artist during a scan.
 
-## Credits & thanks
-
-Drift bundles no third-party code. It stands on:
-
-- **Spicetify** — extension API, player-bar hooks, storage — [spicetify.app](https://spicetify.app)
-- **Spotify** — playback, GraphQL and library data — Spotify AB
-- **stats.fm** — public artist search and genre fallback — [stats.fm](https://stats.fm)
-
-Thanks to the Spicetify maintainers for keeping the extension API usable across client versions, and
-to stats.fm for publishing an open endpoint instead of a walled garden.
+Drift is an unofficial extension and is not affiliated with Spotify.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [`LICENSE`](LICENSE).
+
+## Changelog
+
+Every release is listed in [`CHANGELOG.md`](CHANGELOG.md).
