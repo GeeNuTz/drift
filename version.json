@@ -1,6 +1,6 @@
 {
-  "version": "1.1.10",
-  "date": "2026-11-29",
+  "version": "1.2.0",
+  "date": "2026-12-10",
   "url": "https://github.com/GeeNuTz/drift",
-  "notes": "A chosen genre is never relaxed away; empty genre pool warns instead of playing anything."
+  "notes": "Update card: checks the repository for a newer build and offers Update now / Later."
 }

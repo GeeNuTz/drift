@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.0] - 2026-12-10
+
+### 🚀 Upgrades & New Features
+- **Update card.** Drift checks its repository for a newer build on start and every six hours. When one exists it
+  shows the version, the changelog highlights and three choices: **Update now**, **Later**, or the release page.
+- **Two ways to land an update.** The daily updater writes the new file to disk (applied on the next Spotify
+  start), and *Update now* hot-swaps the running instance.
+
+### 🐛 Bug Fixes & Corrections
+- None in this release.
+
+### 🔌 Addons & Extensions
+- Nothing new.
+
+### 🛠️ Maintenance & Refactoring
+- The old one-line notification is replaced by the card above.
+- Repository is public, so the client can read its own version and changelog without a token.
+
+### 🤝 Credits & Acknowledgments
+- **Spicetify** — the extension API and `showNotification` used by the card.
+- **KDE / Spotify UI conventions** — the dark card follows the same modal pattern the Listening Stats extension uses.
+
 ## [1.1.10] - 2026-11-29
 
 ### Changed
