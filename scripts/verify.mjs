@@ -27,7 +27,7 @@ try {
 // 2. version must agree in three places
 const version = read("drift.js").match(/const VERSION = "([\d.]+)"/)?.[1];
 const vjson = JSON.parse(read("version.json")).version;
-const changelog = read("CHANGELOG.md").match(/^## ([\d.]+)/m)?.[1];
+const changelog = read("CHANGELOG.md").match(/^## \[?([\d.]+)\]?/m)?.[1];
 if (!version) fail("VERSION missing from drift.js");
 if (version !== vjson) fail(`version drift.js=${version} vs version.json=${vjson}`);
 if (version !== changelog) fail(`version drift.js=${version} vs CHANGELOG=${changelog}`);
@@ -58,7 +58,7 @@ if (/\bimport\s|\brequire\(/.test(runtime)) fail("drift.js must stay a single fi
 else notes.push("packaging: single file, no imports");
 
 // 5. README must be complete enough for a stranger
-for (const heading of ["## Install", "## Using it", "## Development", "## Changelog", "## License"]) {
+for (const heading of ["## ⚙️ Quick Start & Installation", "## Using it", "## Development", "## Changelog", "## License"]) {
   if (!read("README.md").includes(heading)) fail(`README missing section: ${heading}`);
 }
 if (!read("README.md").includes("## Data, privacy")) fail("README missing section: ## Data, privacy");
